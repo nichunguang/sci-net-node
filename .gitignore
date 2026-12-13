@@ -1,0 +1,9 @@
+bin/
+run/
+dl*.js
+deploy/
+extracted/
+deploy-static.zip
+panel.zip
+node_modules/
+$RECYCLE.BIN/
