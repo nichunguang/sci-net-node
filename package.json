@@ -1,0 +1,16 @@
+{
+  "name": "sci-net-node",
+  "version": "1.0.0",
+  "description": "Scientific surfing proxy node - hy2/tuic/vless on Netlify",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SciNet - 科学上网节点</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: #0a0a0a;
+    color: #e0e0e0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 40px 20px;
+  }
+  .container { max-width: 680px; width: 100%; }
+  h1 {
+    font-size: 1.6em;
+    background: linear-gradient(135deg, #00d4ff, #7b2ff7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .subtitle { color: #666; margin-bottom: 32px; font-size: 0.9em; }
+  .card {
+    background: #141414;
+    border: 1px solid #222;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 0.8em;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #666;
+    margin-bottom: 12px;
+  }
+  .status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .status-item { display: flex; align-items: center; gap: 8px; }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #00d4ff;
+    box-shadow: 0 0 6px #00d4ff44;
+  }
+  .status-dot.green { background: #00e676; box-shadow: 0 0 6px #00e67644; }
+  .status-dot.purple { background: #7b2ff7; box-shadow: 0 0 6px #7b2ff744; }
+  .proto-list { list-style: none; }
+  .proto-list li {
+    padding: 10px 0;
+    border-bottom: 1px solid #1a1a1a;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .proto-list li:last-child { border-bottom: none; }
+  .proto-badge {
+    font-size: 0.7em;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: #1a2a1a;
+    color: #00e676;
+  }
+  .proto-badge.udp { background: #1a1a2a; color: #00d4ff; }
+  .proto-badge.tcp { background: #2a1a1a; color: #ff6e40; }
+  .link-box {
+    background: #0a0a0a;
+    border: 1px solid #222;
+    border-radius: 8px;
+    padding: 12px;
+    font-family: 'Fira Code', 'Cascadia Code', monospace;
+    font-size: 0.75em;
+    word-break: break-all;
+    color: #00d4ff;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    position: relative;
+  }
+  .link-box:hover { border-color: #00d4ff44; }
+  .link-box .copy-hint {
+    position: absolute;
+    top: -8px; right: 8px;
+    background: #00d4ff;
+    color: #000;
+    font-size: 0.7em;
+    padding: 1px 6px;
+    border-radius: 3px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .link-box:hover .copy-hint { opacity: 1; }
+  .link-label { font-size: 0.8em; color: #888; margin-bottom: 6px; }
+  .link-group { margin-bottom: 16px; }
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    font-size: 0.85em;
+    border-bottom: 1px solid #1a1a1a;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-label { color: #666; }
+  .info-value { color: #e0e0e0; font-family: monospace; }
+  .footer {
+    text-align: center;
+    color: #444;
+    font-size: 0.75em;
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid #1a1a1a;
+  }
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #00d4ff;
+    color: #000;
+    padding: 8px 20px;
+    border-radius: 6px;
+    font-size: 0.85em;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>&#x1F680; SciNet Node</h1>
+  <p class="subtitle">科学上网节点 · hy2 / tuic / vless</p>
+
+  <div class="card" id="statusCard">
+    <div class="card-title">节点状态</div>
+    <div class="status-grid">
+      <div class="status-item"><span class="status-dot green"></span> 服务运行中</div>
+      <div class="status-item"><span class="status-dot"></span> WebSocket 就绪</div>
+      <div class="status-item"><span class="status-dot purple"></span> VLESS 可用</div>
+      <div class="status-item"><span class="status-dot green"></span> HY2 可用</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">协议列表</div>
+    <ul class="proto-list" id="protoList">
+      <li><span>Hysteria 2 (hy2)</span> <span class="proto-badge udp">UDP/QUIC</span></li>
+      <li><span>TUIC v5 (tuic)</span> <span class="proto-badge udp">UDP/QUIC</span></li>
+      <li><span>VLESS + WS</span> <span class="proto-badge tcp">TCP/WS+TLS</span></li>
+    </ul>
+  </div>
+
+  <div class="card" id="linkCard">
+    <div class="card-title">节点链接（点击复制）</div>
+    <div class="link-group">
+      <div class="link-label">HY2 (推荐)</div>
+      <div class="link-box" id="linkHy2" onclick="copyLink('linkHy2')">
+        <span class="copy-hint">点击复制</span>
+        hy2://loading...
+      </div>
+    </div>
+    <div class="link-group">
+      <div class="link-label">TUIC v5</div>
+      <div class="link-box" id="linkTuic" onclick="copyLink('linkTuic')">
+        <span class="copy-hint">点击复制</span>
+        tuic://loading...
+      </div>
+    </div>
+    <div class="link-group">
+      <div class="link-label">VLESS + WS (兼容)</div>
+      <div class="link-box" id="linkVless" onclick="copyLink('linkVless')">
+        <span class="copy-hint">点击复制</span>
+        vless://loading...
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="infoCard">
+    <div class="card-title">节点信息</div>
+    <div class="info-row"><span class="info-label">UUID</span><span class="info-value" id="infoUuid">-</span></div>
+    <div class="info-row"><span class="info-label">域名</span><span class="info-value" id="infoDomain">-</span></div>
+    <div class="info-row"><span class="info-label">WS Path</span><span class="info-value" id="infoWsPath">-</span></div>
+    <div class="info-row"><span class="info-label">运行时间</span><span class="info-value" id="infoUptime">-</span></div>
+  </div>
+
+  <div class="card" id="clientCard">
+    <div class="card-title">客户端配置</div>
+    <div style="font-size:0.85em;line-height:1.8;color:#888;">
+      <p><b style="color:#e0e0e0;">v2rayN / Shadowrocket:</b> 复制上方链接，导入剪贴板</p>
+      <p><b style="color:#e0e0e0;">Mihomo / Clash Meta:</b> 使用下方 YAML 配置</p>
+      <pre id="yamlConfig" style="background:#0a0a0a;padding:12px;border-radius:6px;margin-top:8px;overflow-x:auto;font-size:0.8em;color:#00d4ff;cursor:pointer;" onclick="copyText(this.textContent)"></pre>
+    </div>
+  </div>
+
+  <div class="footer">SciNet Node · 基于 outplane-vless 模板 · 由 Netlify 驱动</div>
+</div>
+
+<div class="toast" id="toast">已复制到剪贴板</div>
+
+<script>
+const API_BASE = '';
+
+async function loadStatus() {
+  try {
+    const r = await fetch(API_BASE + '/api/status');
+    const d = await r.json();
+    document.getElementById('infoUuid').textContent = d.uuid || '-';
+    document.getElementById('infoDomain').textContent = d.domain || window.location.host;
+    document.getElementById('infoWsPath').textContent = d.wsPath || '/ws';
+    document.getElementById('infoUptime').textContent = formatUptime(d.uptime);
+  } catch(e) {
+    // fallback
+    document.getElementById('infoUuid').textContent = document.location.hostname;
+  }
+}
+
+async function loadLinks() {
+  try {
+    const r = await fetch(API_BASE + '/api/link');
+    const d = await r.json();
+    const uuid = d.uuid;
+    const host = d.domain || window.location.hostname;
+    const wsPath = d.wsPath || '/ws';
+
+    document.getElementById('linkHy2').textContent = d.links?.hy2 || 
+      `hy2://${uuid}@${host}:443?sni=${host}&insecure=1#SciNet-HY2`;
+    document.getElementById('linkTuic').textContent = d.links?.tuic || 
+      `tuic://${uuid}:password@${host}:443?sni=${host}&alpn=h3#SciNet-TUIC`;
+    document.getElementById('linkVless').textContent = d.links?.vless || 
+      `vless://${uuid}@${host}:443?encryption=none&security=tls&sni=${host}&type=ws&host=${host}&path=${encodeURIComponent(wsPath)}#SciNet-VLESS`;
+
+    // Generate YAML config
+    const yaml = `proxies:
+  - name: SciNet-HY2
+    type: hysteria2
+    server: ${host}
+    port: 443
+    auth: ${uuid}
+    sni: ${host}
+    skip-cert-verify: true
+
+  - name: SciNet-TUIC
+    type: tuic
+    uuid: ${uuid}
+    password: ${uuid.substring(0,8)}
+    server: ${host}
+    port: 443
+    sni: ${host}
+
+  - name: SciNet-VLESS
+    type: vless
+    server: ${host}
+    port: 443
+    uuid: ${uuid}
+    tls: true
+    servername: ${host}
+    network: ws
+    ws-opts:
+      path: ${wsPath}
+      headers:
+        Host: ${host}`;
+
+    document.getElementById('yamlConfig').textContent = yaml;
+  } catch(e) {
+    const host = window.location.hostname;
+    document.getElementById('yamlConfig').textContent = `# 加载失败，请刷新页面`;
+  }
+}
+
+function copyLink(id) {
+  const el = document.getElementById(id);
+  const text = el.textContent.trim();
+  navigator.clipboard.writeText(text).then(() => showToast());
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => showToast());
+}
+
+function showToast() {
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1500);
+}
+
+function formatUptime(s) {
+  if (!s) return '-';
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return h > 0 ? `${h}h ${m}m` : `${m}m ${s % 60}s`;
+}
+
+loadStatus();
+loadLinks();
+</script>
+</body>
+</html>
